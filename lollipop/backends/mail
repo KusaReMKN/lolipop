@@ -1,0 +1,70 @@
+#! /bin/sh
+#
+# mail -- 電子メールでパケットを運ぶバックエンド
+#
+# ASCII armor テキストをそのまま本文に書いた電子メールを送ります。
+# 郵便物を用意せずに、郵便と同じ手順で疎通を試すために利用します。
+#
+# 受信は、配送されたメッセージを標準入力に流し込む形で行います。
+# procmail や fetchmail などから呼び出すことを想定しています。
+
+SENDMAIL=${LOLLIPOP_SENDMAIL:-/usr/sbin/sendmail}
+SUBJECT='LoLLIPoP packet'
+
+usage()
+{
+	echo 'usage: mail describe'
+	echo '       mail encode [-f from] [-s subject] [-t to]'
+	echo '       mail decode [file]'
+}
+
+case "$1" in
+describe)
+	echo '電子メールの本文でパケットを運ぶ'
+	exit 0
+	;;
+encode)
+	shift
+	from=$LOLLIPOP_MAIL_FROM
+	subject="$SUBJECT ${LOLLIPOP_IDENTIFIER:-}"
+	to=$LOLLIPOP_MAIL_TO
+	while getopts 'f:s:t:' c
+	do
+		case "$c" in
+		f)	from=$OPTARG ;;
+		s)	subject=$OPTARG ;;
+		t)	to=$OPTARG ;;
+		*)	usage >&2; exit 1 ;;
+		esac
+	done
+
+	if [ -z "$to" ]
+	then
+		echo 'mail: no recipient: use -t or $LOLLIPOP_MAIL_TO' >&2
+		exit 1
+	fi
+
+	tmp=$(mktemp "${TMPDIR:-/tmp}/lollipop-mail.XXXXXX") || exit 1
+	trap 'rm -f "$tmp"' EXIT HUP INT TERM
+
+	{
+		echo "To: $to"
+		[ -z "$from" ] || echo "From: $from"
+		echo "Subject: $subject"
+		echo 'Content-Type: text/plain; charset=us-ascii'
+		echo
+	} >"$tmp" || exit 1
+	lollipop armor >>"$tmp" || exit 1
+
+	"$SENDMAIL" -t <"$tmp"
+	;;
+decode)
+	shift
+	# header を読み飛ばす必要はない。armor の marker の外側は無視される
+	cat "$@" | lollipop armor -d
+	;;
+*)
+	usage >&2
+	exit 1
+	;;
+esac

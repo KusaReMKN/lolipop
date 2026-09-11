@@ -134,6 +134,33 @@ audio decode [-b baud] [-f file]
 音声しか通らない経路をそのままデータリンクとして利用できます。
 ただし、その種の経路は音声符号化とノイズ抑制を通るため、
 変調速度は低く採るほうが確実です。
+.It Sy mail
+ASCII armor テキストを本文に書いた電子メールでパケットを運びます。
+郵便物を用意せずに、郵便と同じ手順で疎通を試すために利用します。
+.Bd -literal
+mail encode [-f from] [-s subject] [-t to]
+mail decode [file]
+.Ed
+.Pp
+.Cm encode
+は
+.Xr sendmail 8
+にメッセージを引き渡します。
+宛先は
+.Ar to
+または環境変数
+.Ev LOLLIPOP_MAIL_TO
+で指定します。
+.Pp
+.Cm decode
+は
+.Ar file
+または標準入力からメッセージを読み込みます。
+header を取り除く必要はありません。
+.Xr procmail 1
+や
+.Xr fetchmail 1
+から呼び出すことを想定しています。
 .El
 .Sh EXAMPLES
 仮想オーディオデバイスを作り、ボイスチャットにパケットを流し込みます。
