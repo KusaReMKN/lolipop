@@ -1,0 +1,65 @@
+.\"
+.mso ja.tmac
+.Dd September 11th, 2026
+.Dt "LOLLIPOP-ARMOR" 1
+.Os "TKYTEL" "LoLLIPoP"
+.Sh NAME
+.Nm "lollipop armor"
+.Nd パケットの ASCII armor 化
+.Sh SYNOPSIS
+.Nm
+.Op Fl dh
+.Sh DESCRIPTION
+.Nm
+コマンドは標準入力から読み込んだパケットを ASCII armor 形式に変換して
+標準出力に書き出します。
+ASCII armor 形式は base64 で符号化したパケットを marker で囲んだ
+テキストであり、郵便物への印刷や電子メールの本文など、
+バイナリを直接扱えない搬送手段でパケットを運ぶために利用します。
+.Pp
+.Nm
+コマンドが生成するテキストは次の形式です。
+.Bd -literal
+-----BEGIN LOLLIPOP PACKET-----
+V=1 L=84 C=1234567890
+gAAACAAAAEUAAABQQAA...
+-----END LOLLIPOP PACKET-----
+.Ed
+.Pp
+header 行の
+.Va V
+は armor 形式のバージョン、
+.Va L
+はパケットのバイト数、
+.Va C
+は
+.Xr cksum 1
+と同じ CRC です。
+復号時にはこの二つを検査するため、搬送の途中でパケットが破損した場合には
+それを検出できます。
+.Pp
+次のオプションを利用できます。
+.Bl -tag
+.It Fl d
+ASCII armor 形式を復号し、パケットを標準出力に書き出します。
+入力に armor 形式以外のテキストが混っていても構いません。
+.It Fl h
+コマンドの使い方を表示して終了します。
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+パケットを郵便物に印刷するために符号化します。
+.Bd -literal
+# lollipop out hogehoge | lollipop armor
+.Ed
+.Pp
+郵便物から転記したテキストをパケットとして入力します。
+.Bd -literal
+# lollipop armor -d | lollipop in
+.Ed
+.Sh SEE ALSO
+.Xr lollipop 1 ,
+.Xr lollipop-in 1 ,
+.Xr lollipop-out 1 ,
+.Xr cksum 1

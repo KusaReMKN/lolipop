@@ -1,0 +1,208 @@
+.\"
+.mso ja.tmac
+.Dd September 11th, 2026
+.Dt "LOLLIPOP-BACKENDS" 7
+.Os "TKYTEL" "LoLLIPoP"
+.Sh NAME
+.Nm lollipop-backends
+.Nd パケットの搬送手段
+.Sh DESCRIPTION
+バックエンドは、パケットを実際に運ぶ手段を実装したプログラムです。
+.Xr lollipop-send 1
+及び
+.Xr lollipop-recv 1
+は、スプールとバックエンドの間でパケットを受け渡すだけであり、
+郵便物への印刷、電子メール、音響カプラといった搬送手段そのものは
+すべてバックエンドが担います。
+.Pp
+これにより、新しい搬送手段への対応は、
+以下の規約に従うプログラムを一つ追加するだけで済みます。
+.Ss バックエンドの規約
+バックエンドは、第一引数に以下のいずれかを与えて起動されます。
+第二引数以降には、
+.Xr lollipop-send 1
+及び
+.Xr lollipop-recv 1
+に与えられた
+.Ar args
+がそのまま引き渡されます。
+.Bl -tag
+.It Cm describe
+バックエンドの説明を一行で標準出力に書き出して終了します。
+.Xr lollipop-send 1
+の
+.Fl l
+が利用します。
+.It Cm encode
+標準入力からパケットを読み込み、搬送手段に送り出します。
+標準出力に書き出したものは、呼び出し元の標準出力にそのまま流れます。
+.It Cm decode
+搬送手段からパケットを受け取り、標準出力に書き出します。
+.El
+.Pp
+.Cm encode
+及び
+.Cm decode
+は、成功した場合に限り 0 を返さなければなりません。
+.Cm encode
+が 0 以外を返した場合、パケットは送信済としてマークされず、
+送信待ちのまま残ります。
+.Ss 環境変数
+.Cm encode
+の実行時には、以下の環境変数が設定されます。
+.Bl -tag
+.It Ev LOLLIPOP_IDENTIFIER
+送信しようとしているパケットの識別子
+.It Ev LOLLIPOP_PACKET
+パケットの内容を格納した一時ファイルのパス。
+標準入力と同じ内容ですが、こちらは seek できます。
+.El
+.Ss バックエンドの探索
+バックエンドは
+.Ev LOLLIPOP_BACKEND_PATH
+に
+.Ql :
+で区切って並べたディレクトリから、先頭にあるものが順に探索されます。
+.Ev LOLLIPOP_BACKEND_PATH
+が設定されていない場合は
+.Pa /usr/local/libexec/lollipop/backends
+が用いられます。
+.Ss 標準のバックエンド
+.Bl -tag
+.It Sy base64
+ASCII armor テキストを標準入出力で読み書きします。
+郵便物への印刷や手入力など、テキストを人手で運ぶ場合に利用します。
+.It Sy qr
+QR コードを介してパケットを運びます。
+.Xr qrencode 1
+及び
+.Xr zbarimg 1
+.Pq zbar-tools
+が必要です。
+.Bd -literal
+qr encode [-l lines] [-s size] [-o prefix]
+qr decode [-d device] [file...]
+.Ed
+.Pp
+.Cm encode
+は
+.Ar prefix Ns Sy -01.png
+から順に PNG を書き出し、そのパスを標準出力に列挙します
+.Pq デフォルトの Ar prefix はパケットの識別子 。
+一つのシンボルに収まらないパケットは複数のシンボルに分割されます。
+.Ar lines
+は一つのシンボルに詰め込む ASCII armor の行数
+.Pq デフォルトでは 12 、
+.Ar size
+は一ドットあたりの画素数
+.Pq デフォルトでは 4
+です。
+.Pp
+.Cm decode
+は
+.Ar file
+が与えられればその画像を、与えられなければ
+.Ar device
+.Pq デフォルトでは Pa /dev/video0
+を
+.Xr zbarcam 1
+で読み取ります。
+UVC カメラに印刷物を順にかざしていくと、
+必要なシンボルが揃った時点で読み取りを終えます。
+シンボルの順序は問いません。
+.It Sy audio
+ASCII armor テキストを FSK で変調し、音響カプラとしてパケットを運びます。
+.Xr minimodem 1
+が必要です。
+.Bd -literal
+audio encode [-b baud] [-f file] [-m mark] [-s space]
+audio decode [-b baud] [-f file] [-m mark] [-s space]
+.Ed
+.Pp
+.Ar file
+が与えられればその WAV ファイルを読み書きし、
+与えられなければ音声デバイスを直接読み書きします。
+.Ar baud
+は変調速度
+.Pq デフォルトでは 300 、
+.Ar mark
+及び
+.Ar space
+は二つの音の周波数
+.Pq デフォルトでは 2400 Hz と 600 Hz
+です。
+.Pp
+音声デバイスを直接読み書きするため、仮想オーディオデバイスを経由させれば、
+電話や録音、あるいはボイスチャットを備えた仮想空間など、
+音声しか通らない経路をそのままデータリンクとして利用できます。
+.Pp
+ただし、その種の経路は音声符号化を通ります。
+低いビットレートの Opus は音声の模型に当て嵌めて符号化するため、
+間隔の狭い二つの音は潰れてしまいます。
+.Xr minimodem 1
+が Bell 103 として用いる 1070/1270 Hz は 24kbps の Opus を通らず、
+既定値を間隔の広い 600/2400 Hz に採っているのはこのためです。
+この組み合せは 12kbps まで落としても復調できることを確かめています。
+.It Sy mail
+ASCII armor テキストを本文に書いた電子メールでパケットを運びます。
+郵便物を用意せずに、郵便と同じ手順で疎通を試すために利用します。
+.Bd -literal
+mail encode [-f from] [-s subject] [-t to]
+mail decode [file]
+.Ed
+.Pp
+.Cm encode
+は
+.Xr sendmail 8
+にメッセージを引き渡します。
+宛先は
+.Ar to
+または環境変数
+.Ev LOLLIPOP_MAIL_TO
+で指定します。
+.Pp
+.Cm decode
+は
+.Ar file
+または標準入力からメッセージを読み込みます。
+header を取り除く必要はありません。
+.Xr procmail 1
+や
+.Xr fetchmail 1
+から呼び出すことを想定しています。
+.El
+.Sh EXAMPLES
+仮想オーディオデバイスを作り、ボイスチャットにパケットを流し込みます。
+送信側は
+.Sy lollipop
+の monitor をボイスチャットのマイク入力に指定し、
+受信側はボイスチャットの音声出力を
+.Sy lollipop
+に向けます。
+.Bd -literal
+$ pactl load-module module-null-sink sink_name=lollipop
+$ lollipop send -b audio hogehoge
+$ lollipop recv -b audio
+.Ed
+.Pp
+最小のバックエンドは次のように書けます。
+.Bd -literal
+#! /bin/sh
+
+case "$1" in
+describe)
+	echo 'ファイルにパケットを書き出す'
+	;;
+encode)
+	cat >"/var/tmp/$LOLLIPOP_IDENTIFIER"
+	;;
+decode)
+	cat "$2"
+	;;
+esac
+.Ed
+.Sh SEE ALSO
+.Xr lollipop 1 ,
+.Xr lollipop-armor 1 ,
+.Xr lollipop-recv 1 ,
+.Xr lollipop-send 1

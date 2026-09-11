@@ -1,0 +1,74 @@
+.\"
+.mso ja.tmac
+.Dd September 11th, 2026
+.Dt "LOLLIPOP-RECV" 1
+.Os "TKYTEL" "LoLLIPoP"
+.Sh NAME
+.Nm "lollipop recv"
+.Nd バックエンドを利用したパケットの受信
+.Sh SYNOPSIS
+.Nm
+.Op Fl hln
+.Op Fl b Ar backend
+.Op Fl i Ar interface
+.Op Ar args...
+.Sh DESCRIPTION
+.Nm
+コマンドは
+.Ar backend
+で指定される搬送手段からパケットを受け取り、
+.Ar interface
+で指定されるネットワークインタフェイスに入力します。
+.Pp
+バックエンドについては
+.Xr lollipop-backends 7
+を参照してください。
+.Ar args
+はバックエンドにそのまま引き渡されます。
+.Pp
+次のオプションを利用できます。
+.Bl -tag
+.It Fl b Ar backend
+利用するバックエンドを指定します。
+デフォルトでは環境変数
+.Ev LOLLIPOP_BACKEND
+の値、それも設定されていなければ
+.Sy base64
+です。
+.It Fl h
+コマンドの使い方を表示して終了します。
+.It Fl i Ar interface
+パケットを入力するインタフェイス名を指定します
+.Pq デフォルトでは Sy post0 。
+.It Fl l
+利用できるバックエンドの一覧を表示して終了します。
+.It Fl n
+パケットをインタフェイスに入力せず、標準出力に書き出します。
+.El
+.Sh ENVIRONMENT
+.Bl -tag
+.It Ev LOLLIPOP_BACKEND
+デフォルトで利用するバックエンドの名前
+.It Ev LOLLIPOP_BACKEND_PATH
+バックエンドを探索するディレクトリを
+.Ql :
+で区切って並べたもの
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+郵便物から転記したテキストをパケットとして入力します。
+.Bd -literal
+# lollipop recv <letter.txt
+.Ed
+.Sh FILES
+.Bl -tag
+.It Pa /usr/local/libexec/lollipop/backends
+バックエンドを格納するディレクトリ
+.El
+.Sh SEE ALSO
+.Xr lollipop 1 ,
+.Xr lollipop-armor 1 ,
+.Xr lollipop-in 1 ,
+.Xr lollipop-send 1 ,
+.Xr lollipop-backends 7

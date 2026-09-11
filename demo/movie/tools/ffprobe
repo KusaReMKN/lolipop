@@ -1,0 +1,6 @@
+#! /bin/sh
+#
+# ffprobe -- コンテナの中の ffprobe を、現在のディレクトリを見せて呼び出す
+exec docker run --rm -i \
+	-v "$PWD:/w" -w /w -u "$(id -u):$(id -g)" \
+	"${LOLLIPOP_TOOLS_IMAGE:-lollipop-movie-tools}" ffprobe "$@"

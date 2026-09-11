@@ -1,0 +1,79 @@
+#! /bin/sh
+#
+# audio -- 音響カプラでパケットを運ぶバックエンド
+#
+# ASCII armor テキストを FSK で変調し、音声としてパケットを運びます。
+# 電話や録音、あるいはボイスチャットを備えた仮想空間など、
+# 音声しか通らない経路をデータリンクとして利用できます。
+#
+# 音声デバイスを直接読み書きするため、仮想オーディオデバイスを
+# 経由させれば、そのまま他のアプリケーションへ入出力できます。
+#
+# mark と space の既定値が minimodem の Bell 103 (1070/1270 Hz) と
+# 異なるのは、音声通話の経路が音声符号化を通るためです。間隔の狭い
+# 二つの音は低いビットレートの Opus で潰れてしまい、復調できません。
+# 600/2400 Hz は 12kbps まで落としても復調できることを確かめています。
+
+usage()
+{
+	echo 'usage: audio describe'
+	echo '       audio encode [-b baud] [-f file] [-m mark] [-s space]'
+	echo '       audio decode [-b baud] [-f file] [-m mark] [-s space]'
+}
+
+# minimodem の baudmode と、音声デバイスの代わりに読み書きする
+# WAV ファイルを決める
+options()
+{
+	baud=${LOLLIPOP_AUDIO_BAUD:-300}
+	mark=${LOLLIPOP_AUDIO_MARK:-2400}
+	space=${LOLLIPOP_AUDIO_SPACE:-600}
+	file=
+	while getopts 'b:f:m:s:' c
+	do
+		case "$c" in
+		b)	baud=$OPTARG ;;
+		f)	file=$OPTARG ;;
+		m)	mark=$OPTARG ;;
+		s)	space=$OPTARG ;;
+		*)	usage >&2; exit 1 ;;
+		esac
+	done
+}
+
+case "$1" in
+describe)
+	echo '音響カプラ (FSK) でパケットを運ぶ'
+	exit 0
+	;;
+encode)
+	shift
+	options "$@"
+	if [ -n "$file" ]
+	then
+		lollipop armor | minimodem --tx --quiet \
+			-M "$mark" -S "$space" --file "$file" "$baud"
+	else
+		echo 'audio: 音声を再生します' >&2
+		lollipop armor | minimodem --tx --quiet \
+			-M "$mark" -S "$space" "$baud"
+	fi
+	;;
+decode)
+	shift
+	options "$@"
+	# --rx-one は一度の送信を受け終えた時点で終了する
+	if [ -n "$file" ]
+	then
+		minimodem --rx-one --quiet \
+			-M "$mark" -S "$space" --file "$file" "$baud"
+	else
+		echo 'audio: 音声を待ち受けます' >&2
+		minimodem --rx-one --quiet -M "$mark" -S "$space" "$baud"
+	fi | lollipop armor -d
+	;;
+*)
+	usage >&2
+	exit 1
+	;;
+esac

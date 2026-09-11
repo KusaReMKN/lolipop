@@ -20,12 +20,21 @@ IP をはじめとする各種の通信をカプセル化します。
 コマンドには以下のサブコマンドがあります。
 詳細は各 man page を参照してください。
 .Bl -tag
+.It Nm armor
+パケットを ASCII armor 形式に変換します。
+.Pq Xr lollipop-armor 1
 .It Nm in
 パケットを外部から受信します。
 .Pq Xr lollipop-in 1
 .It Nm out
 パケットを外部に送信します。
 .Pq Xr lollipop-out 1
+.It Nm send
+バックエンドを利用してパケットを送信します。
+.Pq Xr lollipop-send 1
+.It Nm recv
+バックエンドを利用してパケットを受信します。
+.Pq Xr lollipop-recv 1
 .It Nm ls
 送信待ちパケットを一覧表示します。
 .Pq Xr lollipop-ls 1
@@ -44,8 +53,12 @@ IP をはじめとする各種の通信をカプセル化します。
 パケット入力のための UNIX ソケット
 .El
 .Sh SEE ALSO
+.Xr lollipop-armor 1 ,
 .Xr lollipop-in 1 ,
 .Xr lollipop-out 1 ,
 .Xr lollipop-ls 1 ,
 .Xr lollipop-rm 1 ,
+.Xr lollipop-send 1 ,
+.Xr lollipop-recv 1 ,
+.Xr lollipop-backends 7 ,
 .Xr lollipopd 8
