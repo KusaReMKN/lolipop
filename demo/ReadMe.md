@@ -29,6 +29,8 @@ PING 192.0.2.2 (192.0.2.2) 56(84) bytes of data.
 64 bytes from 192.0.2.2: icmp_seq=2 ttl=64 time=4953 ms
 ```
 
+![電子メールを物理層として ping を通す](lollipop-mail.gif)
+
 必要なものは **docker**、**python3**、**unshare** だけです。
 特権は要りません。
 
@@ -76,3 +78,8 @@ PING 192.0.2.2 (192.0.2.2) 56(84) bytes of data.
 
 これは実際の系での sendmail(8) の位置付けと同じです。
 **mail** バックエンドが組み立てたメッセージは、そのまま SMTP に流れています。
+
+## 動画
+
+上の GIF をはじめ、各バックエンドのデモ動画は [movie/](movie/) で作っています。
+録画のために Mailpit のメールを消さずに残すには、環境変数 `LOLLIPOP_KEEP_MAIL` を指定します。

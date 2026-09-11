@@ -208,18 +208,55 @@ esac
 
 ## デモ
 
-電子メールを物理層として IP 疎通を実演するデモがあります。
-一台の計算機の中に互いに隔離された二つのノードを立て、電子メールだけを経路として **ping** を通します。
+各バックエンドが実際にパケットを運んでいる様子です。
+いずれも実際の実行を記録したものであり、映っている識別子も CRC も QR コードも音も実物です。
+作り直すには [demo/movie/make.sh](demo/movie/make.sh) を実行します。
+
+### 郵便物に印刷したテキスト
+
+ASCII armor をそのまま紙に印刷して投函し、届いた側が書き写します。
+転記を誤れば CRC が合いません。
+
+![郵便物に印刷したテキストで IP パケットを運ぶ](demo/lollipop-base64.gif)
+
+### QR コード
+
+ICMP echo request を複数の QR コードに分けて印刷し、読み取って復元します。
+シンボルの順序は問わず、必要なだけ揃った時点で読み取りを終えます。
+
+![QR コードで IP パケットを運ぶ](demo/lollipop-qr.gif)
+
+### 音響カプラ
+
+ASCII armor を FSK に変調し、ボイスチャットと同じ Opus 24kbps を通してから復調します。
+音の入った動画は `demo/movie/work/lollipop-audio.mp4` に出ます。
+
+![音でも IP パケットを運ぶ](demo/lollipop-audio.gif)
+
+変調周波数の既定値が **600/2400 Hz** と、`minimodem` の Bell 103（1070/1270 Hz）から離れているのは、
+間隔の狭い二つの音が低いビットレートの Opus で潰れるためです。
+五通のパケットで測った復調成功数は次の通りです。
+
+| mark/space | 12k | 16k | 24k | 32k | 48k | 64k |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1070/1270 | 0/5 | 0/5 | 0/5 | 5/5 | 5/5 | 5/5 |
+| **600/2400** | 4/5 | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+
+測り直すには [demo/movie/measure-opus.sh](demo/movie/measure-opus.sh) を実行します。
+
+### 電子メール
+
+一台の計算機の中に、互いに隔離された二つのノード **a** と **b** を立てます。
+二つのノードの間に経路はなく、電子メールだけが両者を繋ぎます。
+その上で **ping** を通します。
 特権は要りません。
 
 ```console
 $ demo/mail-demo.sh
---- a から b へ ping を 3 回
-
-PING 192.0.2.2 (192.0.2.2) 56(84) bytes of data.
-64 bytes from 192.0.2.2: icmp_seq=1 ttl=64 time=4131 ms
-64 bytes from 192.0.2.2: icmp_seq=2 ttl=64 time=4953 ms
+64 bytes from 192.0.2.2: icmp_seq=1 ttl=64 time=4162 ms
 ```
+
+![電子メールを物理層として ping を通す](demo/lollipop-mail.gif)
 
 詳細は [demo/ReadMe.md](demo/ReadMe.md) を参照してください。
 
