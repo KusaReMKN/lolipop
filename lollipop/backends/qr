@@ -108,7 +108,7 @@ decode()
 
 	if [ $# -gt 0 ]
 	then
-		zbarimg --raw -q "$@" | collect
+		zbarimg --raw -q --nodbus "$@" | collect
 	else
 		# 画面を表示できない環境ではプレビューを諦める
 		nodisplay=
@@ -117,7 +117,7 @@ decode()
 			nodisplay=--nodisplay
 		fi
 		echo "qr: $device から読み取ります" >&2
-		zbarcam --raw -q $nodisplay "$device" | collect
+		zbarcam --raw -q --nodbus $nodisplay "$device" | collect
 	fi
 
 	total=$(cat "$tmp/total" 2>/dev/null)
