@@ -1,4 +1,4 @@
-BACKENDS=	base64
+BACKENDS=	base64 qr
 
 PREFIX=	/usr/local
 SPOOL=	/var/spool

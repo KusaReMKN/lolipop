@@ -1,0 +1,150 @@
+#! /bin/sh
+#
+# qr -- QR コードでパケットを運ぶバックエンド
+#
+# 郵便物に印刷した QR コードを、スキャナや UVC カメラで読み取ります。
+# 一つのシンボルに収まらないパケットは複数のシンボルに分割されます。
+#
+# 各シンボルは次の形式のテキストを格納します。
+#
+#	LLPQ <序数>/<総数> <行数>
+#	<ASCII armor テキストの一部>
+#
+# 行数を明示するのは、読み取り結果が改行を含む複数行であっても
+# シンボルの切れ目を判別できるようにするためです。
+
+MAGIC=LLPQ
+
+usage()
+{
+	echo 'usage: qr describe'
+	echo '       qr encode [-l lines] [-s size] [-o prefix]'
+	echo '       qr decode [-d device] [file...]'
+}
+
+encode()
+{
+	lines=12
+	size=4
+	prefix=${LOLLIPOP_IDENTIFIER:-lollipop}
+	while getopts 'l:o:s:' c
+	do
+		case "$c" in
+		l)	lines=$OPTARG ;;
+		o)	prefix=$OPTARG ;;
+		s)	size=$OPTARG ;;
+		*)	usage >&2; exit 1 ;;
+		esac
+	done
+	shift $((OPTIND - 1))
+
+	lollipop armor >"$tmp/armor" || exit 1
+
+	count=$(wc -l <"$tmp/armor")
+	total=$(( (count + lines - 1) / lines ))
+
+	index=1
+	head=1
+	while [ "$index" -le "$total" ]
+	do
+		sed -n "$head,$((head + lines - 1))p" "$tmp/armor" >"$tmp/chunk"
+		file=$(printf '%s-%02d.png' "$prefix" "$index")
+		{
+			echo "$MAGIC $index/$total $(wc -l <"$tmp/chunk")"
+			cat "$tmp/chunk"
+		} | qrencode --8bit -l M -s "$size" -o "$file" || exit 1
+		echo "$file"
+		index=$((index + 1))
+		head=$((head + lines))
+	done
+}
+
+# 読み取り結果のテキストからシンボルを組み立てて標準出力に書き出す
+collect()
+{
+	awk -v dir="$tmp" '
+	# シンボルの先頭。直前のシンボルが未完なら読み捨てられている
+	/^LLPQ [0-9]+\/[0-9]+ [0-9]+$/ && remain == 0 {
+		split($2, a, "/")
+		index_ = a[1] + 0
+		total = a[2] + 0
+		remain = $3 + 0
+		file = sprintf("%s/%04d.part", dir, index_)
+		printf "" >file
+		next
+	}
+	remain > 0 {
+		print >>file
+		if (--remain == 0) {
+			close(file)
+			if (!(index_ in seen)) {
+				seen[index_] = 1
+				found++
+			}
+			# 全てのシンボルが揃ったら入力を待たずに終了する
+			if (found == total)
+				exit 0
+		}
+		next
+	}
+	END {
+		if (total > 0)
+			print total >dir "/total"
+	}
+	'
+}
+
+decode()
+{
+	device=${LOLLIPOP_VIDEO_DEVICE:-/dev/video0}
+	while getopts 'd:' c
+	do
+		case "$c" in
+		d)	device=$OPTARG ;;
+		*)	usage >&2; exit 1 ;;
+		esac
+	done
+	shift $((OPTIND - 1))
+
+	if [ $# -gt 0 ]
+	then
+		zbarimg --raw -q "$@" | collect
+	else
+		# 画面を表示できない環境ではプレビューを諦める
+		nodisplay=
+		if [ -z "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ]
+		then
+			nodisplay=--nodisplay
+		fi
+		echo "qr: $device から読み取ります" >&2
+		zbarcam --raw -q $nodisplay "$device" | collect
+	fi
+
+	total=$(cat "$tmp/total" 2>/dev/null)
+	found=$(ls "$tmp" | grep -c '\.part$')
+	if [ -z "$total" ] || [ "$found" -ne "$total" ]
+	then
+		echo "qr: incomplete packet: ${found}/${total:-?} symbols" >&2
+		exit 1
+	fi
+
+	cat "$tmp"/*.part | lollipop armor -d
+}
+
+case "$1" in
+describe)
+	echo 'QR コードを印刷・読み取りしてパケットを運ぶ'
+	exit 0
+	;;
+encode|decode)
+	verb=$1
+	shift
+	tmp=$(mktemp -d "${TMPDIR:-/tmp}/lollipop-qr.XXXXXX") || exit 1
+	trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+	"$verb" "$@"
+	;;
+*)
+	usage >&2
+	exit 1
+	;;
+esac

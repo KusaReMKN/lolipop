@@ -72,6 +72,44 @@
 .It Sy base64
 ASCII armor テキストを標準入出力で読み書きします。
 郵便物への印刷や手入力など、テキストを人手で運ぶ場合に利用します。
+.It Sy qr
+QR コードを介してパケットを運びます。
+.Xr qrencode 1
+及び
+.Xr zbarimg 1
+.Pq zbar-tools
+が必要です。
+.Bd -literal
+qr encode [-l lines] [-s size] [-o prefix]
+qr decode [-d device] [file...]
+.Ed
+.Pp
+.Cm encode
+は
+.Ar prefix Ns Sy -01.png
+から順に PNG を書き出し、そのパスを標準出力に列挙します
+.Pq デフォルトの Ar prefix はパケットの識別子 。
+一つのシンボルに収まらないパケットは複数のシンボルに分割されます。
+.Ar lines
+は一つのシンボルに詰め込む ASCII armor の行数
+.Pq デフォルトでは 12 、
+.Ar size
+は一ドットあたりの画素数
+.Pq デフォルトでは 4
+です。
+.Pp
+.Cm decode
+は
+.Ar file
+が与えられればその画像を、与えられなければ
+.Ar device
+.Pq デフォルトでは Pa /dev/video0
+を
+.Xr zbarcam 1
+で読み取ります。
+UVC カメラに印刷物を順にかざしていくと、
+必要なシンボルが揃った時点で読み取りを終えます。
+シンボルの順序は問いません。
 .El
 .Sh EXAMPLES
 最小のバックエンドは次のように書けます。
