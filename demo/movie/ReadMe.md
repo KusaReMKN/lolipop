@@ -3,7 +3,7 @@
 `demo/` に置いてある GIF を作り直すための一式です。
 
 ```console
-$ demo/movie/make.sh              # 四本とも
+$ demo/movie/make.sh              # 五本とも
 $ demo/movie/make.sh qr audio     # 選んで作る
 ```
 
@@ -22,6 +22,7 @@ $ demo/movie/make.sh qr audio     # 選んで作る
 | ASCII armor | そのパケットを `lollipop armor` に通したもの。動画に出る長さと CRC は実際の値 |
 | QR コード | `qrencode` が書き出した PNG。読み取りの結果も `zbarimg` の実際の出力 |
 | 音 | `minimodem` で変調し、`ffmpeg` で Opus を通してから復調したもの。動画の音声はその音そのもの |
+| 背景音 | [noise.sh](noise.sh) が `ffmpeg` で合成した雑踏。実録を使う場合は `LOLLIPOP_NOISE_FILE` で渡す |
 | Mailpit の画面 | [record-mail.sh](record-mail.sh) が `demo/mail-demo.sh` を走らせながら、headless Chrome で撮ったもの |
 
 各段階で復元したパケットがもとと一致することを `cmp` で確かめており、
@@ -48,15 +49,37 @@ $ demo/movie/make.sh qr audio     # 選んで作る
 | **record-mail.sh** | メールのデモを走らせながら端末と Mailpit を記録する |
 | **common.py** | フレームの組み立てと mp4 / GIF への変換 |
 | **base64_movie.py** 他 | バックエンドごとの筋書き |
+| **noise.sh** | 雑踏を模した背景音を作る |
 | **opus-results.txt** | 変調周波数と Opus のビットレートごとの復調成功数 |
+| **noise-results.txt** | 信号対雑音比ごとの復調成功数 |
 
 `opus-results.txt` は音の動画に表として映ります。
 これは五通のパケットをビットレートを変えながら通した実測で、
 既定の変調周波数を 600/2400 Hz に採っている理由にあたります。
 測り直すには [measure-opus.sh](measure-opus.sh) を実行します。
 
+`noise-results.txt` も同じく雑音の動画に映ります。
+測り直すには [measure-noise.sh](measure-noise.sh) を実行します。
+実際の録音で測るには `-f` で渡してください。
+
+背景音を合成しているのは、実際の録音には出典と利用条件がついて回り、
+それをこのリポジトリが負うことになるためです。
+また `make.sh` が外から何も取りに行かずに済みます。
+声の帯域に絞った桃色雑音を、揺らぎの周期を変えながら何本も重ねたもので、
+人の話し声が混じり合った唸りに似せています。
+
+## 動画を変える
+
+| 環境変数 | 効き目 |
+| --- | --- |
+| `LOLLIPOP_MOVIE_SNR` | 雑音の動画の信号対雑音比（既定では 10 dB） |
+| `LOLLIPOP_MOVIE_BITRATE` | 通す Opus のビットレート（既定では 24k） |
+| `LOLLIPOP_NOISE_FILE` | 合成せずに使う背景音 |
+| `LOLLIPOP_MOVIE_WORK` | 中間生成物を置く場所 |
+
 ## 中間生成物
 
 `make.sh` は `demo/movie/work/` に素材と mp4 を残します。
 GIF だけが `demo/` に写されます。
-音の入った mp4 が要る場合は `work/lollipop-audio.mp4` を使ってください。
+音の入った mp4 が要る場合は `work/lollipop-audio.mp4` と
+`work/lollipop-noise.mp4` を使ってください。

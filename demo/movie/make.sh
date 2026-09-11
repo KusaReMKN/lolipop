@@ -8,7 +8,7 @@
 #
 # 必要なもの: docker, python3 (Pillow), unshare, curl
 #
-# usage: demo/movie/make.sh [base64|qr|audio|mail]...
+# usage: demo/movie/make.sh [base64|qr|audio|noise|mail]...
 
 set -e
 
@@ -20,7 +20,7 @@ image=${LOLLIPOP_TOOLS_IMAGE:-lollipop-movie-tools}
 LOLLIPOP_TOOLS_IMAGE=$image
 export LOLLIPOP_TOOLS_IMAGE
 
-targets=${*:-base64 qr audio mail}
+targets=${*:-base64 qr audio noise mail}
 
 echo '--- 道具を用意します'
 docker build -q -t "$image" "$here" >/dev/null
@@ -82,10 +82,40 @@ ffmpeg -y -loglevel error -i tone.opus -ar 48000 -ac 1 tone-opus.wav
 ffmpeg -y -loglevel error -i tone-opus.wav \
 	-af "adelay=1500|1500,apad=pad_dur=4.3" track.wav
 
-python3 - "$work" "$small" "$large" "$bitrate" <<'PYTHON'
+echo '--- 雑踏を被せます'
+snr=${LOLLIPOP_MOVIE_SNR:-10}
+if [ -n "${LOLLIPOP_NOISE_FILE:-}" ]
+then
+	"$here/noise.sh" -f "$LOLLIPOP_NOISE_FILE" noise.wav
+else
+	"$here/noise.sh" noise.wav
+fi
+
+# RMS を dB で調べ、狙った信号対雑音比になるよう背景音を絞る
+rms()
+{
+	ffmpeg -hide_banner -i "$1" \
+		-af astats=metadata=1,ametadata=print:key=lavfi.astats.Overall.RMS_level \
+		-f null - 2>&1 | grep RMS_level | tail -1 | sed 's/.*=//'
+}
+gain=$(python3 -c "print('%.2f' % ($(rms tone.wav) - ($(rms noise.wav)) - $snr))")
+ffmpeg -y -loglevel error -i tone.wav -i noise.wav \
+	-filter_complex "[1]volume=${gain}dB[n]; \
+		[0][n]amix=inputs=2:duration=shortest:normalize=0[o]" \
+	-map "[o]" -ac 1 -ar 48000 noisy.wav
+ffmpeg -y -loglevel error -i noisy.wav -c:a libopus -b:a "$bitrate" \
+	-ar 48000 -ac 1 noisy.opus
+ffmpeg -y -loglevel error -i noisy.opus -ar 48000 -ac 1 noisy-opus.wav
+"$LOLLIPOP_BACKEND_PATH/audio" decode -f noisy-opus.wav 2>/dev/null \
+	| cmp - small.bin \
+	&& echo "    SNR $snr dB の雑踏と Opus $bitrate を通しても復調できました"
+ffmpeg -y -loglevel error -i noisy-opus.wav \
+	-af "adelay=1500|1500,apad=pad_dur=4.5" noise-track.wav
+
+python3 - "$work" "$small" "$large" "$bitrate" "$snr" <<'PYTHON'
 import json, os, subprocess, sys, wave
 
-work, small, large, bitrate = sys.argv[1:5]
+work, small, large, bitrate, snr = sys.argv[1:6]
 
 
 def armor_facts(path):
@@ -111,6 +141,7 @@ facts = {
               "space": int(os.environ.get("LOLLIPOP_AUDIO_SPACE", 600)),
               "bitrate": bitrate, "wav": "tone-opus.wav", "track": "track.wav",
               "seconds": round(tone.getnframes() / tone.getframerate(), 2)},
+    "noise": {"snr": int(snr), "wav": "noisy-opus.wav", "track": "noise-track.wav"},
 }
 json.dump(facts, open(os.path.join(work, "facts.json"), "w"),
           ensure_ascii=False, indent=1)
