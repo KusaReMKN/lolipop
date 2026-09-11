@@ -53,8 +53,9 @@ then
 	exit 0
 fi
 
-# 前後に雑音が混っていても armor 部分だけを取り出す
-sed -n "/^$BEGINMARK\$/,/^$ENDMARK\$/p" >"$tmp" || exit 1
+# 電子メールなど CRLF を用いる搬送手段を経ても marker を見失わないよう、
+# CR を落としてから armor 部分だけを取り出す
+tr -d '\015' | sed -n "/^$BEGINMARK\$/,/^$ENDMARK\$/p" >"$tmp" || exit 1
 if [ ! -s "$tmp" ]
 then
 	echo 'lollipop armor: no armored packet found' >&2
