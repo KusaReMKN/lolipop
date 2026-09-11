@@ -1,0 +1,97 @@
+.\"
+.mso ja.tmac
+.Dd September 11th, 2026
+.Dt "LOLLIPOP-BACKENDS" 7
+.Os "TKYTEL" "LoLLIPoP"
+.Sh NAME
+.Nm lollipop-backends
+.Nd パケットの搬送手段
+.Sh DESCRIPTION
+バックエンドは、パケットを実際に運ぶ手段を実装したプログラムです。
+.Xr lollipop-send 1
+及び
+.Xr lollipop-recv 1
+は、スプールとバックエンドの間でパケットを受け渡すだけであり、
+郵便物への印刷、電子メール、音響カプラといった搬送手段そのものは
+すべてバックエンドが担います。
+.Pp
+これにより、新しい搬送手段への対応は、
+以下の規約に従うプログラムを一つ追加するだけで済みます。
+.Ss バックエンドの規約
+バックエンドは、第一引数に以下のいずれかを与えて起動されます。
+第二引数以降には、
+.Xr lollipop-send 1
+及び
+.Xr lollipop-recv 1
+に与えられた
+.Ar args
+がそのまま引き渡されます。
+.Bl -tag
+.It Cm describe
+バックエンドの説明を一行で標準出力に書き出して終了します。
+.Xr lollipop-send 1
+の
+.Fl l
+が利用します。
+.It Cm encode
+標準入力からパケットを読み込み、搬送手段に送り出します。
+標準出力に書き出したものは、呼び出し元の標準出力にそのまま流れます。
+.It Cm decode
+搬送手段からパケットを受け取り、標準出力に書き出します。
+.El
+.Pp
+.Cm encode
+及び
+.Cm decode
+は、成功した場合に限り 0 を返さなければなりません。
+.Cm encode
+が 0 以外を返した場合、パケットは送信済としてマークされず、
+送信待ちのまま残ります。
+.Ss 環境変数
+.Cm encode
+の実行時には、以下の環境変数が設定されます。
+.Bl -tag
+.It Ev LOLLIPOP_IDENTIFIER
+送信しようとしているパケットの識別子
+.It Ev LOLLIPOP_PACKET
+パケットの内容を格納した一時ファイルのパス。
+標準入力と同じ内容ですが、こちらは seek できます。
+.El
+.Ss バックエンドの探索
+バックエンドは
+.Ev LOLLIPOP_BACKEND_PATH
+に
+.Ql :
+で区切って並べたディレクトリから、先頭にあるものが順に探索されます。
+.Ev LOLLIPOP_BACKEND_PATH
+が設定されていない場合は
+.Pa /usr/local/libexec/lollipop/backends
+が用いられます。
+.Ss 標準のバックエンド
+.Bl -tag
+.It Sy base64
+ASCII armor テキストを標準入出力で読み書きします。
+郵便物への印刷や手入力など、テキストを人手で運ぶ場合に利用します。
+.El
+.Sh EXAMPLES
+最小のバックエンドは次のように書けます。
+.Bd -literal
+#! /bin/sh
+
+case "$1" in
+describe)
+	echo 'ファイルにパケットを書き出す'
+	;;
+encode)
+	cat >"/var/tmp/$LOLLIPOP_IDENTIFIER"
+	;;
+decode)
+	cat "$2"
+	;;
+esac
+.Ed
+.Sh SEE ALSO
+.Xr lollipop 1 ,
+.Xr lollipop-armor 1 ,
+.Xr lollipop-recv 1 ,
+.Xr lollipop-send 1

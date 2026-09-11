@@ -1,0 +1,85 @@
+.\"
+.mso ja.tmac
+.Dd September 11th, 2026
+.Dt "LOLLIPOP-SEND" 1
+.Os "TKYTEL" "LoLLIPoP"
+.Sh NAME
+.Nm "lollipop send"
+.Nd バックエンドを利用したパケットの送信
+.Sh SYNOPSIS
+.Nm
+.Op Fl hln
+.Op Fl b Ar backend
+.Ar identifier
+.Op Ar args...
+.Sh DESCRIPTION
+.Nm
+コマンドは
+.Ar identifier
+で指定されるパケットを取り出し、
+.Ar backend
+で指定される搬送手段に引き渡して送信済としてマークします。
+.Pp
+バックエンドはパケットを実際に運ぶ手段を実装したプログラムであり、
+郵便物への印刷、電子メール、音響カプラなど、
+搬送手段ごとに用意されます。
+.Xr lollipop-backends 7
+を参照してください。
+.Pp
+バックエンドが失敗した場合、パケットは送信済としてマークされず、
+送信待ちのまま残ります。
+再び
+.Nm
+を実行すれば、別の搬送手段で送り直すことができます。
+.Pp
+.Ar args
+はバックエンドにそのまま引き渡されます。
+.Pp
+次のオプションを利用できます。
+.Bl -tag
+.It Fl b Ar backend
+利用するバックエンドを指定します。
+デフォルトでは環境変数
+.Ev LOLLIPOP_BACKEND
+の値、それも設定されていなければ
+.Sy base64
+です。
+.It Fl h
+コマンドの使い方を表示して終了します。
+.It Fl l
+利用できるバックエンドの一覧を表示して終了します。
+.It Fl n
+パケットをバックエンドに引き渡しますが、送信済としてマークしません。
+.El
+.Sh ENVIRONMENT
+.Bl -tag
+.It Ev LOLLIPOP_BACKEND
+デフォルトで利用するバックエンドの名前
+.It Ev LOLLIPOP_BACKEND_PATH
+バックエンドを探索するディレクトリを
+.Ql :
+で区切って並べたもの
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+パケットを郵便物に印刷するためのテキストとして書き出します。
+.Bd -literal
+# lollipop send hogehoge >letter.txt
+.Ed
+.Pp
+利用できるバックエンドを確認します。
+.Bd -literal
+# lollipop send -l
+.Ed
+.Sh FILES
+.Bl -tag
+.It Pa /usr/local/libexec/lollipop/backends
+バックエンドを格納するディレクトリ
+.El
+.Sh SEE ALSO
+.Xr lollipop 1 ,
+.Xr lollipop-armor 1 ,
+.Xr lollipop-out 1 ,
+.Xr lollipop-recv 1 ,
+.Xr lollipop-backends 7

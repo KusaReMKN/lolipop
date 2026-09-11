@@ -1,0 +1,21 @@
+#! /bin/sh
+#
+# base64 -- ASCII armor テキストを標準入出力で運ぶバックエンド
+#
+# 郵便物への印刷や手入力など、テキストを人手で運ぶ場合に利用します。
+
+case "$1" in
+describe)
+	echo 'ASCII armor テキストを標準入出力で読み書きする'
+	;;
+encode)
+	exec lollipop armor
+	;;
+decode)
+	exec lollipop armor -d
+	;;
+*)
+	echo 'usage: base64 describe|encode|decode' >&2
+	exit 1
+	;;
+esac

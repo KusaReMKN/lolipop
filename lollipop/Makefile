@@ -1,4 +1,4 @@
-COMMANDS=	common armor in ls out rm
+COMMANDS=	common armor backends in ls out recv rm send
 
 .PHONY: all $(COMMANDS)
 all: $(COMMANDS)

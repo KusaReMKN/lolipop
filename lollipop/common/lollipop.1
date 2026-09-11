@@ -29,6 +29,12 @@ IP をはじめとする各種の通信をカプセル化します。
 .It Nm out
 パケットを外部に送信します。
 .Pq Xr lollipop-out 1
+.It Nm send
+バックエンドを利用してパケットを送信します。
+.Pq Xr lollipop-send 1
+.It Nm recv
+バックエンドを利用してパケットを受信します。
+.Pq Xr lollipop-recv 1
 .It Nm ls
 送信待ちパケットを一覧表示します。
 .Pq Xr lollipop-ls 1
@@ -52,4 +58,7 @@ IP をはじめとする各種の通信をカプセル化します。
 .Xr lollipop-out 1 ,
 .Xr lollipop-ls 1 ,
 .Xr lollipop-rm 1 ,
+.Xr lollipop-send 1 ,
+.Xr lollipop-recv 1 ,
+.Xr lollipop-backends 7 ,
 .Xr lollipopd 8
