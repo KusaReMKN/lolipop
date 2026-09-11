@@ -20,6 +20,11 @@ SMTP_HOST = os.environ.get("LOLLIPOP_SMTP_HOST", "127.0.0.1")
 SMTP_PORT = int(os.environ.get("LOLLIPOP_SMTP_PORT", "1025"))
 MAILPIT = os.environ.get("LOLLIPOP_MAILPIT", "http://127.0.0.1:8025")
 
+# 配り終えたメッセージは消すが、LOLLIPOP_KEEP_MAIL を指定すると残す。
+# 録画の際に、やり取りされたメールを web UI で見せるために用いる。
+KEEP = bool(os.environ.get("LOLLIPOP_KEEP_MAIL"))
+delivered = set()
+
 
 def api(path, method="GET", body=None):
     request = urllib.request.Request(
@@ -51,6 +56,8 @@ def collect(node):
 def deliver():
     """SMTP サーバに届いているメッセージを宛先の inbox へ配る。"""
     for message in reversed(json.loads(api("/api/v1/messages?limit=200"))["messages"]):
+        if message["ID"] in delivered:
+            continue
         for to in message.get("To", []):
             node = to["Address"].split("@")[0]
             if node not in NODES:
@@ -58,7 +65,10 @@ def deliver():
             inbox = os.path.join(WORK, node, "inbox", message["ID"] + ".eml")
             with open(inbox, "wb") as f:
                 f.write(api("/api/v1/message/%s/raw" % message["ID"]))
-            api("/api/v1/messages", "DELETE", {"IDs": [message["ID"]]})
+            if KEEP:
+                delivered.add(message["ID"])
+            else:
+                api("/api/v1/messages", "DELETE", {"IDs": [message["ID"]]})
             print("[postman] %s -> %s" % (to["Address"], node), file=sys.stderr)
 
 
