@@ -110,8 +110,45 @@ qr decode [-d device] [file...]
 UVC カメラに印刷物を順にかざしていくと、
 必要なシンボルが揃った時点で読み取りを終えます。
 シンボルの順序は問いません。
+.It Sy audio
+ASCII armor テキストを FSK で変調し、音響カプラとしてパケットを運びます。
+.Xr minimodem 1
+が必要です。
+.Bd -literal
+audio encode [-b baud] [-f file]
+audio decode [-b baud] [-f file]
+.Ed
+.Pp
+.Ar file
+が与えられればその WAV ファイルを読み書きし、
+与えられなければ音声デバイスを直接読み書きします。
+.Ar baud
+は変調速度
+.Pq デフォルトでは 300
+であり、環境変数
+.Ev LOLLIPOP_AUDIO_BAUD
+でも指定できます。
+.Pp
+音声デバイスを直接読み書きするため、仮想オーディオデバイスを経由させれば、
+電話や録音、あるいはボイスチャットを備えた仮想空間など、
+音声しか通らない経路をそのままデータリンクとして利用できます。
+ただし、その種の経路は音声符号化とノイズ抑制を通るため、
+変調速度は低く採るほうが確実です。
 .El
 .Sh EXAMPLES
+仮想オーディオデバイスを作り、ボイスチャットにパケットを流し込みます。
+送信側は
+.Sy lollipop
+の monitor をボイスチャットのマイク入力に指定し、
+受信側はボイスチャットの音声出力を
+.Sy lollipop
+に向けます。
+.Bd -literal
+$ pactl load-module module-null-sink sink_name=lollipop
+$ lollipop send -b audio hogehoge
+$ lollipop recv -b audio
+.Ed
+.Pp
 最小のバックエンドは次のように書けます。
 .Bd -literal
 #! /bin/sh

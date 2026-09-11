@@ -1,0 +1,67 @@
+#! /bin/sh
+#
+# audio -- 音響カプラでパケットを運ぶバックエンド
+#
+# ASCII armor テキストを FSK で変調し、音声としてパケットを運びます。
+# 電話や録音、あるいはボイスチャットを備えた仮想空間など、
+# 音声しか通らない経路をデータリンクとして利用できます。
+#
+# 音声デバイスを直接読み書きするため、仮想オーディオデバイスを
+# 経由させれば、そのまま他のアプリケーションへ入出力できます。
+
+usage()
+{
+	echo 'usage: audio describe'
+	echo '       audio encode [-b baud] [-f file]'
+	echo '       audio decode [-b baud] [-f file]'
+}
+
+# minimodem の baudmode と、音声デバイスの代わりに読み書きする
+# WAV ファイルを決める
+options()
+{
+	baud=${LOLLIPOP_AUDIO_BAUD:-300}
+	file=
+	while getopts 'b:f:' c
+	do
+		case "$c" in
+		b)	baud=$OPTARG ;;
+		f)	file=$OPTARG ;;
+		*)	usage >&2; exit 1 ;;
+		esac
+	done
+}
+
+case "$1" in
+describe)
+	echo '音響カプラ (FSK) でパケットを運ぶ'
+	exit 0
+	;;
+encode)
+	shift
+	options "$@"
+	if [ -n "$file" ]
+	then
+		lollipop armor | minimodem --tx --quiet --file "$file" "$baud"
+	else
+		echo 'audio: 音声を再生します' >&2
+		lollipop armor | minimodem --tx --quiet "$baud"
+	fi
+	;;
+decode)
+	shift
+	options "$@"
+	# --rx-one は一度の送信を受け終えた時点で終了する
+	if [ -n "$file" ]
+	then
+		minimodem --rx-one --quiet --file "$file" "$baud"
+	else
+		echo 'audio: 音声を待ち受けます' >&2
+		minimodem --rx-one --quiet "$baud"
+	fi | lollipop armor -d
+	;;
+*)
+	usage >&2
+	exit 1
+	;;
+esac
