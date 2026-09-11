@@ -206,6 +206,23 @@ esac
 
 詳細は **lollipop-backends(7)** を参照してください。
 
+## デモ
+
+電子メールを物理層として IP 疎通を実演するデモがあります。
+一台の計算機の中に互いに隔離された二つのノードを立て、電子メールだけを経路として **ping** を通します。
+特権は要りません。
+
+```console
+$ demo/mail-demo.sh
+--- a から b へ ping を 3 回
+
+PING 192.0.2.2 (192.0.2.2) 56(84) bytes of data.
+64 bytes from 192.0.2.2: icmp_seq=1 ttl=64 time=4131 ms
+64 bytes from 192.0.2.2: icmp_seq=2 ttl=64 time=4953 ms
+```
+
+詳細は [demo/ReadMe.md](demo/ReadMe.md) を参照してください。
+
 ## スペシャルサンクス
 
 - SHINTRANET-Lab [信濃 眞伊](https://github.com/Mai-Shinano): 発案者
