@@ -115,8 +115,8 @@ ASCII armor テキストを FSK で変調し、音響カプラとしてパケッ
 .Xr minimodem 1
 が必要です。
 .Bd -literal
-audio encode [-b baud] [-f file]
-audio decode [-b baud] [-f file]
+audio encode [-b baud] [-f file] [-m mark] [-s space]
+audio decode [-b baud] [-f file] [-m mark] [-s space]
 .Ed
 .Pp
 .Ar file
@@ -124,16 +124,25 @@ audio decode [-b baud] [-f file]
 与えられなければ音声デバイスを直接読み書きします。
 .Ar baud
 は変調速度
-.Pq デフォルトでは 300
-であり、環境変数
-.Ev LOLLIPOP_AUDIO_BAUD
-でも指定できます。
+.Pq デフォルトでは 300 、
+.Ar mark
+及び
+.Ar space
+は二つの音の周波数
+.Pq デフォルトでは 2400 Hz と 600 Hz
+です。
 .Pp
 音声デバイスを直接読み書きするため、仮想オーディオデバイスを経由させれば、
 電話や録音、あるいはボイスチャットを備えた仮想空間など、
 音声しか通らない経路をそのままデータリンクとして利用できます。
-ただし、その種の経路は音声符号化とノイズ抑制を通るため、
-変調速度は低く採るほうが確実です。
+.Pp
+ただし、その種の経路は音声符号化を通ります。
+低いビットレートの Opus は音声の模型に当て嵌めて符号化するため、
+間隔の狭い二つの音は潰れてしまいます。
+.Xr minimodem 1
+が Bell 103 として用いる 1070/1270 Hz は 24kbps の Opus を通らず、
+既定値を間隔の広い 600/2400 Hz に採っているのはこのためです。
+この組み合せは 12kbps まで落としても復調できることを確かめています。
 .It Sy mail
 ASCII armor テキストを本文に書いた電子メールでパケットを運びます。
 郵便物を用意せずに、郵便と同じ手順で疎通を試すために利用します。
