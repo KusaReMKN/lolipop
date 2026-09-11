@@ -1,4 +1,4 @@
-COMMANDS=	common in ls out rm
+COMMANDS=	common armor in ls out rm
 
 .PHONY: all $(COMMANDS)
 all: $(COMMANDS)
