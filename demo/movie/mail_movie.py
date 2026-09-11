@@ -65,6 +65,8 @@ log = open(sorted(glob.glob(os.path.join(SHOTS, "log-*.txt")))[-1]).read().split
 summary = next((l for l in log if "packets transmitted" in l), "")
 m.add(frame(shots[-1], log, summary.strip()), 2.5)
 
+# 画面の写しが続くだけなので、GIF は間引いても伝わる
 m.encode(os.path.join(WORK, "lollipop-mail.mp4"),
-         gif=os.path.join(WORK, "lollipop-mail.gif"))
+         gif=os.path.join(WORK, "lollipop-mail.gif"),
+         gif_fps=5, gif_width=760, gif_colors=64)
 print("mail:", m.n, "frames")

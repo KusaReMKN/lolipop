@@ -137,7 +137,8 @@ class Movie:
             img.save(os.path.join(self.dir, "f%05d.png" % self.n))
             self.n += 1
 
-    def encode(self, out, audio=None, gif=None):
+    def encode(self, out, audio=None, gif=None,
+               gif_fps=10, gif_width=880, gif_colors=128):
         """frames を mp4 に、必要なら GIF にも変換する。"""
         cwd = os.path.dirname(os.path.abspath(out)) or "."
         frames = os.path.relpath(self.dir, cwd)
@@ -152,8 +153,9 @@ class Movie:
         if gif:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
                 "-framerate", str(self.fps), "-i", frames + "/f%05d.png",
-                "-vf", "fps=10,scale=880:-1:flags=lanczos,split[a][b];"
-                       "[a]palettegen=max_colors=128[p];[b][p]paletteuse",
+                "-vf", "fps=%d,scale=%d:-1:flags=lanczos,split[a][b];"
+                       "[a]palettegen=max_colors=%d[p];[b][p]paletteuse"
+                       % (gif_fps, gif_width, gif_colors),
                 os.path.relpath(gif, cwd)], cwd=cwd, check=True)
         return out
 
